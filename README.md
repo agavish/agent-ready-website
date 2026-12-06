@@ -8,12 +8,12 @@ Built by [Adam Gavish](https://gavish.ai) (reference live implementation: [gavis
 
 ## What It Covers
 
-1. **Discovery & `.well-known` Manifests:** MCP server card (`/.well-known/mcp/server-card.json`), ARD catalog (`/.well-known/ard.json`), A2A Agent Card (`/.well-known/agent-card.json`), Agent Skills Index v0.2.0 (`/.well-known/agent-skills/index.json` with `sha256:` digests), RFC 9727 API Catalog (`/.well-known/api-catalog`), and Schema Feeds (`robots.txt` `schemamap:` + `/schemamap.xml`).
-2. **Markdown-First Access & Content Negotiation:** `Accept: text/markdown` + `Vary: Accept`, Bot-UA Markdown for `Claude-User` / `Perplexity-User` / `ChatGPT-User` on `Accept: */*`, agent-friendly Markdown & JSON 404s, YAML frontmatter on `.md` twins, and modular `llms.txt` with a concrete *"When to use"* guide.
-3. **WebMCP (In-Page Browser Agent Tools):** Read-only tool registration via `document.modelContext.registerTool()` (with `navigator.modelContext` trailing fallback).
-4. **NLWeb v0.55 `/ask`:** Natural-language site search supporting both JSON and SSE streaming (`prefer.streaming: true`).
-5. **OpenAPI 3.1 & MCP Server Quality:** Valid `/openapi.json`, typed `inputSchema` with 100% parameter descriptions, ≥80-char tool descriptions, and `outputSchema` + `structuredContent`.
-6. **Structured Metadata, Developer Portal & Trust Anchors:** Complete JSON-LD (`ProfilePage` / `WebSite`, `Person`, `Organization`), `/developers/` portal with zero-key sandbox, and `/about/`, `/contact/`, `/privacy/` trust anchors.
+1. **Discovery & `.well-known` Manifests:** MCP server card (`/.well-known/mcp/server-card.json`), ARD catalog (`/.well-known/ard.json` with `urn:air:` `identifier`, `displayName`, and object `trustManifest`), AI Catalog (`/.well-known/ai-catalog.json`), A2A Agent Card (`/.well-known/agent-card.json`), Agent Skills Index v0.2.0 (`/.well-known/agent-skills/index.json` with `sha256:` digests), RFC 9727 API Catalog (`/.well-known/api-catalog` with `item[]`), and Schema Feeds (`robots.txt` `schemamap:` + `/schemamap.xml` with `structuredData/schema.org`).
+2. **Markdown-First Access & Content Negotiation:** `Accept: text/markdown` + `Vary: Accept`, Bot-UA Markdown for `Claude-User` / `Perplexity-User` / `ChatGPT-User` on `Accept: */*`, agent-friendly Markdown & structured JSON 404s, YAML frontmatter on `.md` twins, and modular `llms.txt` with a concrete *"When to use"* guide.
+3. **Web Bot Auth (RFC 9421), OAuth Discovery (RFC 9728 + RFC 8414) & WorkOS `auth.md`:** Ed25519 JWK directory (`/.well-known/http-message-signatures-directory`), `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` with WorkOS `agent_auth` endpoints, and a full `/auth.md` guide — without breaking anonymous read-only access.
+4. **WebMCP & NLWeb v0.55 `/ask`:** In-page read-only tool registration via `document.modelContext.registerTool()` (with `navigator.modelContext` trailing fallback), plus `/ask` & `/v1/ask` supporting cursor pagination (`cursor`/`next_cursor`) and SSE streaming (`prefer.streaming: true`).
+5. **OpenAPI 3.1, REST Best Practices & MCP Server Quality:** Valid `/openapi.json` (100% typed schemas, cursor pagination, `/v1/` versioning + `Deprecation`/`Sunset` policy, IETF `RateLimit`/`RateLimit-Policy` + `X-RateLimit-*` headers), plus MCP typed `inputSchema`, ≥80-char tool descriptions, and `outputSchema` + `structuredContent`.
+6. **Structured Metadata, Developer Portal & Trust Anchors:** Complete JSON-LD (`ProfilePage` / `WebSite`, `Person`, `Organization`), `/developers/` portal with zero-key sandbox, `/about/`, `/contact/`, `/privacy/` trust anchors, and optional Ora verified badge embed.
 
 ---
 
@@ -48,7 +48,7 @@ Run the bundled zero-dependency Node.js probe against any live or local URL:
 node skills/agent-ready-website/scripts/audit-agent-ready.mjs https://gavish.ai
 ```
 
-Checks `robots.txt` (`Sitemap` + `schemamap`), `llms.txt`, `/index.md`, `Accept: text/markdown` + `Vary: Accept`, Markdown 404s, all 5 `.well-known/*` manifests, NLWeb `/ask` (JSON + SSE), and MCP `tools/list` (`outputSchema` coverage).
+Checks `robots.txt` (`Sitemap` + `schemamap`), `llms.txt`, `/index.md` frontmatter, `Accept: text/markdown` + `Vary: Accept`, Markdown & JSON 404s, all `.well-known/*` manifests (MCP server card, ARD `entries[].identifier` + `trustManifest`, A2A, Agent Skills, RFC 9727 `api-catalog`, Web Bot Auth Ed25519 directory, OAuth RFC 9728/8414), `/openapi.json`, NLWeb `/ask` (JSON + SSE + `X-RateLimit-Limit` / `RateLimit`), and MCP `tools/list` (`outputSchema` coverage + rate-limit headers).
 
 ---
 

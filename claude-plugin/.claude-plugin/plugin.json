@@ -1,6 +1,6 @@
 {
   "name": "agent-ready-website",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Audit and upgrade any website to be agent-ready across Discovery, Access, and Usability (MCP, WebMCP, llms.txt, Markdown negotiation, NLWeb /ask, OpenAPI 3.1, and .well-known manifests).",
   "author": {
     "name": "Adam Gavish",

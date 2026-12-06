@@ -39,10 +39,11 @@ await check("llms.txt", async () => {
   return `200 OK (${r.text.length} chars)`;
 });
 
-await check("Markdown homepage (/index.md)", async () => {
+await check("Markdown homepage (/index.md + frontmatter)", async () => {
   const r = await req("/index.md");
   if (r.status !== 200 || !/^#\s+/m.test(r.text)) throw new Error(`HTTP ${r.status}, missing H1`);
-  return `200 OK (${r.headers.get("content-type")})`;
+  const hasFm = r.text.startsWith("---\n");
+  return `200 OK (${r.headers.get("content-type")}, frontmatter=${hasFm})`;
 });
 
 await check("Accept: text/markdown negotiation + Vary: Accept", async () => {
@@ -63,9 +64,48 @@ await check("Agent-friendly Markdown 404", async () => {
   return `404 Markdown OK (${r.text.length} chars)`;
 });
 
+await check("Structured JSON 404 (/api/* + Accept: application/json)", async () => {
+  const r = await req("/api/__agent-ready-404-probe", { headers: { accept: "application/json" } });
+  const ct = r.headers.get("content-type") || "";
+  if (r.status !== 404 || !ct.includes("application/json")) {
+    throw new Error(`HTTP ${r.status}, ct=${ct}`);
+  }
+  JSON.parse(r.text);
+  return `404 JSON OK (${ct})`;
+});
+
+await check("/.well-known/mcp/server-card.json", async () => {
+  const r = await req("/.well-known/mcp/server-card.json");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  if (!j.name || !j.remotes?.length) throw new Error("missing name or remotes[]");
+  if (j.tools) throw new Error("server-card should not embed tools[]");
+  return `200 OK (${j.name})`;
+});
+
+await check("/.well-known/ard.json (urn:air identifier + trustManifest)", async () => {
+  const r = await req("/.well-known/ard.json");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  if (!Array.isArray(j.entries) || !j.entries.length) throw new Error("missing entries[]");
+  const withId = j.entries.filter((e) => /^urn:air:/.test(e.identifier || "") && e.displayName).length;
+  if (withId !== j.entries.length) throw new Error(`${withId}/${j.entries.length} entries have urn:air identifier+displayName`);
+  const withTrustObj = j.entries.filter((e) => e.trustManifest && typeof e.trustManifest === "object" && e.trustManifest.identity).length;
+  if (withTrustObj !== j.entries.length) throw new Error(`${withTrustObj}/${j.entries.length} entries have trustManifest.identity`);
+  return `200 OK (${j.entries.length} urn:air entries, trustManifest.identity=${withTrustObj}/${j.entries.length})`;
+});
+
+await check("/.well-known/ai-catalog.json", async () => {
+  const r = await req("/.well-known/ai-catalog.json");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  if (!j.specVersion || !Array.isArray(j.trustManifests) || !j.trustManifests.length) {
+    throw new Error("missing specVersion or trustManifests[]");
+  }
+  return `200 OK (specVersion=${j.specVersion}, trustManifests=${j.trustManifests.length})`;
+});
+
 for (const path of [
-  "/.well-known/mcp/server-card.json",
-  "/.well-known/ard.json",
   "/.well-known/agent-card.json",
   "/.well-known/agent-skills/index.json",
   "/.well-known/api-catalog",
@@ -73,12 +113,53 @@ for (const path of [
   await check(path, async () => {
     const r = await req(path);
     if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
-    JSON.parse(r.text);
+    const j = JSON.parse(r.text);
+    if (path.endsWith("api-catalog") && !j.linkset?.[0]?.item?.length) {
+      throw new Error("missing linkset[0].item[]");
+    }
     return `200 valid JSON (${r.headers.get("content-type")})`;
   });
 }
 
-await check("NLWeb /ask (JSON + SSE)", async () => {
+await check("/openapi.json (OpenAPI 3.1)", async () => {
+  const r = await req("/openapi.json");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  const paths = Object.keys(j.paths || {});
+  if (!String(j.openapi || "").startsWith("3.") || !paths.length) {
+    throw new Error(`openapi=${j.openapi}, paths=${paths.length}`);
+  }
+  return `200 OK (OpenAPI ${j.openapi}, ${paths.length} paths)`;
+});
+
+await check("/.well-known/http-message-signatures-directory (Web Bot Auth)", async () => {
+  const r = await req("/.well-known/http-message-signatures-directory");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  const ed = (j.keys || []).find((k) => k.kty === "OKP" && k.crv === "Ed25519" && k.x);
+  if (!ed) throw new Error("missing Ed25519 OKP public JWK in keys[]");
+  return `200 OK (Ed25519 kid=${ed.kid || "none"})`;
+});
+
+await check("/.well-known/oauth-protected-resource (RFC 9728)", async () => {
+  const r = await req("/.well-known/oauth-protected-resource");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  if (!j.resource || !Array.isArray(j.authorization_servers)) {
+    throw new Error("missing resource or authorization_servers[]");
+  }
+  return `200 OK (resource=${j.resource})`;
+});
+
+await check("/.well-known/oauth-authorization-server (RFC 8414 + agent_auth)", async () => {
+  const r = await req("/.well-known/oauth-authorization-server");
+  if (r.status !== 200) throw new Error(`HTTP ${r.status}`);
+  const j = JSON.parse(r.text);
+  if (!j.issuer || !j.jwks_uri) throw new Error("missing issuer or jwks_uri");
+  return `200 OK (issuer=${j.issuer}, agent_auth=${Boolean(j.agent_auth)})`;
+});
+
+await check("NLWeb /ask (JSON + SSE + X-RateLimit-Limit)", async () => {
   const r1 = await req("/ask", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -87,6 +168,8 @@ await check("NLWeb /ask (JSON + SSE)", async () => {
   if (r1.status !== 200) throw new Error(`JSON HTTP ${r1.status}`);
   const j = JSON.parse(r1.text);
   if (!j._meta || !Array.isArray(j.results)) throw new Error("missing _meta or results[]");
+  const rl = r1.headers.get("x-ratelimit-limit") || r1.headers.get("ratelimit");
+  if (!rl) throw new Error("missing X-RateLimit-Limit / RateLimit header");
 
   const r2 = await req("/ask", {
     method: "POST",
@@ -95,10 +178,10 @@ await check("NLWeb /ask (JSON + SSE)", async () => {
   });
   const ct = r2.headers.get("content-type") || "";
   if (r2.status !== 200 || !ct.includes("text/event-stream")) throw new Error(`SSE HTTP ${r2.status}, ct=${ct}`);
-  return `JSON (${j.results.length} results) + SSE OK`;
+  return `JSON (${j.results.length} results, rateLimit=${rl}) + SSE OK`;
 });
 
-await check("MCP /mcp (initialize + tools/list)", async () => {
+await check("MCP /mcp (tools/list + outputSchema + X-RateLimit-Limit)", async () => {
   const r = await req("/mcp", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -109,7 +192,9 @@ await check("MCP /mcp (initialize + tools/list)", async () => {
   const tools = j.result?.tools || [];
   if (!tools.length) throw new Error("0 tools");
   const withOut = tools.filter((t) => t.outputSchema).length;
-  return `${tools.length} tools (${withOut}/${tools.length} with outputSchema)`;
+  const rl = r.headers.get("x-ratelimit-limit") || r.headers.get("ratelimit");
+  if (!rl) throw new Error("missing X-RateLimit-Limit / RateLimit header");
+  return `${tools.length} tools (${withOut}/${tools.length} with outputSchema, rateLimit=${rl})`;
 });
 
 let passed = 0;
