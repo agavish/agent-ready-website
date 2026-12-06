@@ -1,0 +1,9 @@
+{
+  "name": "agent-ready-website",
+  "version": "1.0.0",
+  "description": "Audit and upgrade any website to be 100% agent-ready across Discovery, Access, and Usability (MCP, WebMCP, llms.txt, Markdown negotiation, NLWeb /ask, OpenAPI, .well-known manifests, and Ora verification).",
+  "author": "Adam Gavish",
+  "homepage": "https://gavish.ai/developers/",
+  "repository": "https://github.com/agavish/agent-ready-website",
+  "license": "MIT"
+}

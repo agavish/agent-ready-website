@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/plugin.schema.json",
+  "name": "agent-ready-website",
+  "version": "1.0.0",
+  "description": "Audits and upgrades any website to be agent-ready (MCP, WebMCP, llms.txt, Markdown negotiation, NLWeb /ask, OpenAPI 3.1, and .well-known manifests), verified against Ora (ora.ai) and an automated probe script.",
+  "author": {
+    "name": "Adam Gavish",
+    "url": "https://gavish.ai"
+  },
+  "homepage": "https://gavish.ai/developers/",
+  "repository": "https://github.com/agavish/agent-ready-website",
+  "license": "MIT",
+  "skills": [
+    "skills/agent-ready-website"
+  ]
+}

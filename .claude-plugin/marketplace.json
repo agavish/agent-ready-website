@@ -1,0 +1,15 @@
+{
+  "name": "agavish-skills",
+  "owner": {
+    "name": "Adam Gavish",
+    "url": "https://gavish.ai"
+  },
+  "plugins": [
+    {
+      "name": "agent-ready-website",
+      "version": "1.0.0",
+      "description": "Audit and upgrade any website to be agent-ready (MCP, WebMCP, llms.txt, Markdown negotiation, NLWeb /ask, OpenAPI 3.1, .well-known manifests) with an automated audit script.",
+      "source": "."
+    }
+  ]
+}
